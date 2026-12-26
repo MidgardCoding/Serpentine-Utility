@@ -48,3 +48,11 @@ C:\Users\nonco\AppData\Local\Temp\opencode\buildcheck\Serpentine Utility.runtime
 C:\Users\nonco\AppData\Local\Temp\opencode\buildcheck\Serpentine Utility.runtimeconfig.dev.json
 C:\Users\nonco\AppData\Local\Temp\opencode\buildcheck\Serpentine Utility.dll
 C:\Users\nonco\AppData\Local\Temp\opencode\buildcheck\Serpentine Utility.pdb
+C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Nefarius.ViGEm.Client.dll
+C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Core.dll
+C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Core.pdb
+C:\Users\nonco\source\repos\Serpentine Utility\obj\Debug\net11.0-windows\Serpentine Utility.sourcelink.json
+C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Tray.deps.json
+C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Tray.runtimeconfig.json
+C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Tray.runtimeconfig.dev.json
+C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Tray.exe

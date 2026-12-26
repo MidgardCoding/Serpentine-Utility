@@ -2,6 +2,15 @@
   "version": 4,
   "targets": {
     "net11.0-windows": {
+      "Nefarius.ViGEm.Client/1.21.256": {
+        "type": "package",
+        "compile": {
+          "lib/netstandard2.0/Nefarius.ViGEm.Client.dll": {}
+        },
+        "runtime": {
+          "lib/netstandard2.0/Nefarius.ViGEm.Client.dll": {}
+        }
+      },
       "runtime.android-arm.runtime.native.System.IO.Ports/9.0.9": {
         "type": "package",
         "runtimeTargets": {
@@ -1155,10 +1164,37 @@
             "rid": "win"
           }
         }
+      },
+      "Serpentine.Core/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v11.0",
+        "dependencies": {
+          "Nefarius.ViGEm.Client": "1.21.256",
+          "System.IO.Ports": "9.0.9"
+        },
+        "compile": {
+          "bin/placeholder/Serpentine.Core.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/Serpentine.Core.dll": {}
+        }
       }
     }
   },
   "libraries": {
+    "Nefarius.ViGEm.Client/1.21.256": {
+      "sha512": "VJMO6hkalOZ7YdXTwcR881aTgPZlN7thEs3x6CWE/kEu7SdE5bY7QuDXkR2eqXfPAee4NrxInIAqa45PorpTsA==",
+      "type": "package",
+      "path": "nefarius.vigem.client/1.21.256",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "ViGEm_Icon.png",
+        "lib/netstandard2.0/Nefarius.ViGEm.Client.dll",
+        "nefarius.vigem.client.1.21.256.nupkg.sha512",
+        "nefarius.vigem.client.nuspec"
+      ]
+    },
     "runtime.android-arm.runtime.native.System.IO.Ports/9.0.9": {
       "sha512": "rb/VSN56f424TEHh8B9jb7jbbdw85g6QdL6utlUf/ZTnMCj+tYC0omW36pSN+zVyFRCxGhyvdlVIYN+XoLiyMg==",
       "type": "package",
@@ -1722,11 +1758,16 @@
         "system.io.ports.nuspec",
         "useSharedDesignerContext.txt"
       ]
+    },
+    "Serpentine.Core/1.0.0": {
+      "type": "project",
+      "path": "Serpentine.Core/Serpentine.Core.csproj",
+      "msbuildProject": "Serpentine.Core/Serpentine.Core.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net11.0-windows": [
-      "System.IO.Ports >= 9.0.9"
+      "Serpentine.Core >= 1.0.0"
     ]
   },
   "packageFolders": {
@@ -1762,7 +1803,11 @@
         "net11.0-windows": {
           "framework": "net11.0-windows7.0",
           "targetAlias": "net11.0-windows",
-          "projectReferences": {}
+          "projectReferences": {
+            "C:\\Users\\nonco\\source\\repos\\Serpentine Utility\\Serpentine.Core\\Serpentine.Core.csproj": {
+              "projectPath": "C:\\Users\\nonco\\source\\repos\\Serpentine Utility\\Serpentine.Core\\Serpentine.Core.csproj"
+            }
+          }
         }
       },
       "warningProperties": {
@@ -1781,12 +1826,6 @@
       "net11.0-windows": {
         "framework": "net11.0-windows7.0",
         "targetAlias": "net11.0-windows",
-        "dependencies": {
-          "System.IO.Ports": {
-            "target": "Package",
-            "version": "[9.0.9, )"
-          }
-        },
         "imports": [
           "net461",
           "net462",

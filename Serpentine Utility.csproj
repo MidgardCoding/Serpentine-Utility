@@ -10,8 +10,26 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- ESP32-S3 (USB CDC / UART) as a serial port -->
-    <PackageReference Include="System.IO.Ports" Version="9.0.9" />
+    <!-- Subprojects live in sibling folders; exclude their sources from this WPF project. -->
+    <Compile Remove="Serpentine.Core\**\*.cs;Serpentine.Tray\**\*.cs" />
+    <None Remove="Serpentine.Core\**\*;Serpentine.Tray\**\*" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Serpentine.Core\Serpentine.Core.csproj" />
+    <ProjectReference Include="Serpentine.Tray\Serpentine.Tray.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Keep the tray service next to the UI executable so deployment is a single folder. -->
+  <Target Name="CopyTrayService" AfterTargets="Build">
+    <ItemGroup>
+      <TrayOutput Include="Serpentine.Tray\bin\$(Configuration)\$(TargetFramework)\Serpentine.Tray.exe;
+                          Serpentine.Tray\bin\$(Configuration)\$(TargetFramework)\Serpentine.Tray.dll;
+                          Serpentine.Tray\bin\$(Configuration)\$(TargetFramework)\Serpentine.Tray.deps.json;
+                          Serpentine.Tray\bin\$(Configuration)\$(TargetFramework)\Serpentine.Tray.runtimeconfig.json;
+                          Serpentine.Tray\bin\$(Configuration)\$(TargetFramework)\Serpentine.Tray.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TrayOutput)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>

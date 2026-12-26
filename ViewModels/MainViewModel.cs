@@ -1,41 +1,32 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
+using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
 using Serpentine_Utility.Models;
-using Serpentine_Utility.Services;
 
 namespace Serpentine_Utility.ViewModels;
 
+/// <summary>
+/// UI-only view model: receives live telemetry from the background tray service over IPC
+/// and forwards user commands back to it. No controller reading happens in this process.
+/// </summary>
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private readonly XboxService _xbox = new();
-    private readonly SerpentineHidService _serpentineHid = new();
-    private readonly SerpentineSerialService _serpentineSerial = new();
+    private readonly IpcClient _client = new();
     private bool _started;
-    private bool _suppressPreferredUpdate;
-    private readonly DispatcherTimer? _serialRefreshTimer;
-    private string _lastPortSignature = "";
+    private bool _updatingHidLists;
+    private string _lastHidSignature = "";
+    private string _lastSerialSignature = "";
 
-    private static readonly HidDeviceInfo AutoHidCandidate = new(
-        "", 0, 0, 0x01, 0x05, 0, "Automatic — Serpentine (16C0:05DF)");
-
-    private readonly Queue<DateTime> _xboxTimes = new();
-    private readonly Queue<DateTime> _hidTimes = new();
-    private readonly Queue<DateTime> _serialTimes = new();
-    private long _serpentinePacketCount;
-    private DateTime _lastHidSampleUtc = DateTime.MinValue;
-    private DateTime _lastPreciseAnglesUtc = DateTime.MinValue;
-
-    // ---- Xbox ----
+    // Xbox
     private bool _isXboxConnected;
     private string _xboxStatusText = "Not connected";
-    private string _xboxDeviceText = "No device — connect Xbox (USB / Bluetooth)";
+    private string _xboxDeviceText = "No device";
     private string _xboxBatteryText = "—";
     private string _xboxRateText = "0 Hz";
     private double _leftThumbX, _leftThumbY, _rightThumbX, _rightThumbY;
@@ -46,10 +37,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _backView, _startMenu, _guide;
     private bool _buttonA, _buttonB, _buttonX, _buttonY;
 
-    // ---- Serpentine ----
+    // Serpentine
     private bool _isSerpentineConnected;
     private string _serpentineStatusText = "Not connected";
-    private string _serpentineDeviceName = "—";
+    private string _serpentineDeviceName = "Searching automatically…";
     private string _serpentineVidPidText = "—";
     private string _serpentineTransportText = "—";
     private string _serpentineReportText = "Waiting for HID device…";
@@ -61,6 +52,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _rollSourceText = "—";
     private string _lastReportText = "—";
 
+    // Serial
     private bool _isSerialConnected;
     private string _serialStatusText = "Disconnected";
     private string _serialButtonText = "Connect";
@@ -68,45 +60,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _gyroXText = "—", _gyroYText = "—", _gyroZText = "—";
     private string _serialLastLineText = "—";
 
-    private string _diagnosticText =
-        "Ready. Xbox via XInput; Serpentine via BLE HID (VID 16C0:PID 05DF, report ID 1: X/Y int16 LE).";
-
-    private HidDeviceInfo? _selectedHidCandidate = AutoHidCandidate;
+    private string _diagnosticText = "Connecting to the background service…";
+    private HidDeviceInfo? _selectedHidCandidate;
     private SerialPortInfo? _selectedSerialPort;
 
     public MainViewModel()
     {
-        HidCandidates = new ObservableCollection<HidDeviceInfo> { AutoHidCandidate };
+        HidCandidates = new ObservableCollection<HidDeviceInfo>();
         SerialPorts = new ObservableCollection<SerialPortInfo>();
-        RefreshDevicesCommand = new RelayCommand(RefreshDevices);
-        ToggleSerialCommand = new RelayCommand(ToggleSerial);
+        RefreshDevicesCommand = new RelayCommand(() => _client.Send(new ServiceCommand.RefreshDevices()));
+        ToggleSerialCommand = new RelayCommand(() => _client.Send(new ServiceCommand.ToggleSerial()));
 
-        // Ports COM may appear or disappear after app start (USB devices plugged live) —
-        // refresh the list periodically, only when it actually changed.
-        if (Application.Current is not null)
+        _client.TelemetryReceived += t => Post(() => ApplyTelemetry(t));
+        _client.ConnectionChanged += connected => Post(() =>
         {
-            _serialRefreshTimer = new DispatcherTimer(DispatcherPriority.Background)
-            {
-                Interval = TimeSpan.FromSeconds(2.5)
-            };
-            _serialRefreshTimer.Tick += (_, _) => RefreshSerialPortsIfChanged();
-        }
-
-        _xbox.SnapshotReceived += s => Post(() => ApplyXboxSnapshot(s));
-        _xbox.ConnectionChanged += connected => Post(() => ApplyXboxConnection(connected));
-
-        _serpentineHid.SampleReceived += s => Post(() => ApplySerpentineHidSample(s));
-        _serpentineHid.CandidatesChanged += c => Post(() => ApplyHidCandidates(c));
-        _serpentineHid.DeviceSelectionChanged += d => Post(() => ApplySerpentineDeviceSelection(d));
-        _serpentineHid.ConnectionChanged += (connected, device) => Post(() => ApplySerpentineConnection(connected, device));
-        _serpentineHid.Diagnostic += message => Post(() => DiagnosticText = message);
-
-        _serpentineSerial.SampleReceived += s => Post(() => ApplySerpentineSerialSample(s));
-        _serpentineSerial.LineReceived += line => Post(() => ApplySerialLine(line));
-        _serpentineSerial.ConnectionChanged += (connected, port) => Post(() => ApplySerialConnection(connected, port));
+            if (!connected) DiagnosticText = "Waiting for Serpentine.Tray service…";
+        });
     }
 
-    // ---------- Xbox properties ----------
+    // ---------- Xbox ----------
     public bool IsXboxConnected { get => _isXboxConnected; set => Set(ref _isXboxConnected, value); }
     public string XboxStatusText { get => _xboxStatusText; set => Set(ref _xboxStatusText, value); }
     public string XboxDeviceText { get => _xboxDeviceText; set => Set(ref _xboxDeviceText, value); }
@@ -136,7 +108,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool ButtonX { get => _buttonX; set => Set(ref _buttonX, value); }
     public bool ButtonY { get => _buttonY; set => Set(ref _buttonY, value); }
 
-    // ---------- Serpentine properties ----------
+    // ---------- Serpentine ----------
     public bool IsSerpentineConnected { get => _isSerpentineConnected; set => Set(ref _isSerpentineConnected, value); }
     public string SerpentineStatusText { get => _serpentineStatusText; set => Set(ref _serpentineStatusText, value); }
     public string SerpentineDeviceName { get => _serpentineDeviceName; set => Set(ref _serpentineDeviceName, value); }
@@ -154,6 +126,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string RollSourceText { get => _rollSourceText; set => Set(ref _rollSourceText, value); }
     public string LastReportText { get => _lastReportText; set => Set(ref _lastReportText, value); }
 
+    // ---------- Serial ----------
     public bool IsSerialConnected { get => _isSerialConnected; set => Set(ref _isSerialConnected, value); }
     public string SerialStatusText { get => _serialStatusText; set => Set(ref _serialStatusText, value); }
     public string SerialButtonText { get => _serialButtonText; set => Set(ref _serialButtonText, value); }
@@ -176,325 +149,143 @@ public sealed class MainViewModel : INotifyPropertyChanged
         get => _selectedHidCandidate;
         set
         {
-            if (!Set(ref _selectedHidCandidate, value)) return;
-            if (_suppressPreferredUpdate) return;
-            bool auto = value is null || string.IsNullOrWhiteSpace(value.DevicePath);
-            _serpentineHid.SetPreferredDevice(auto ? null : value);
-            DiagnosticText = auto
-                ? "Serpentine: tryb automatyczny (16C0:05DF / „ESP BLE HID2”)."
-                : $"Manual selection: {value!.Display}";
+            if (!Set(ref _selectedHidCandidate, value) || _updatingHidLists) return;
+            _client.Send(new ServiceCommand.SelectHidDevice(value?.DevicePath));
         }
     }
 
     public SerialPortInfo? SelectedSerialPort
     {
         get => _selectedSerialPort;
-        set => Set(ref _selectedSerialPort, value);
+        set
+        {
+            if (!Set(ref _selectedSerialPort, value) || _updatingHidLists) return;
+            _client.Send(new ServiceCommand.SelectSerialPort(value?.PortName));
+        }
     }
 
     public ICommand RefreshDevicesCommand { get; }
     public ICommand ToggleSerialCommand { get; }
 
-    // ---------- Lifecycle ----------
     public void Start()
     {
         if (_started) return;
         _started = true;
-        RefreshSerialPorts();
-        _serialRefreshTimer?.Start();
-        _xbox.Start();
-        _serpentineHid.Start();
+        EnsureTrayServiceRunning();
+        _client.Start();
     }
 
     public void Stop()
     {
         _started = false;
-        _serialRefreshTimer?.Stop();
-        _xbox.Dispose();
-        _serpentineHid.Dispose();
-        _serpentineSerial.Dispose();
+        _client.Dispose(); // tray service keeps running in the background
     }
 
-    // ---------- Commands ----------
-    public void RefreshDevices()
+    private static void EnsureTrayServiceRunning()
     {
-        RefreshSerialPorts();
-        _serpentineHid.RequestRefresh();
-        DiagnosticText = "Refreshing HID devices and serial ports...";
-    }
-
-    public void RefreshSerialPorts()
-    {
-        string? previous = SelectedSerialPort?.PortName;
-        SerialPorts.Clear();
-        foreach (var port in SerpentineSerialService.GetPorts()) SerialPorts.Add(port);
-        SelectedSerialPort = SerialPorts.FirstOrDefault(p => p.PortName == previous)
-            ?? SerialPorts.FirstOrDefault(p => p.IsLikelySerpentine) // np. ESP32-S3 (VID_303A)
-            ?? SerialPorts.FirstOrDefault();
-        _lastPortSignature = string.Join(",", SerialPorts.Select(p => p.PortName));
-    }
-
-    private void RefreshSerialPortsIfChanged()
-    {
-        if (!_started) return;
-        string signature = string.Join(",", SerpentineSerialService.GetPorts().Select(p => p.PortName));
-        if (signature == _lastPortSignature) return;
-        RefreshSerialPorts();
-    }
-
-    private void ToggleSerial()
-    {
-        if (IsSerialConnected)
-        {
-            _serpentineSerial.Disconnect();
-            return;
-        }
-        if (SelectedSerialPort is null)
-        {
-            SerialStatusText = "Wybierz port COM";
-            return;
-        }
+        using var mutex = new Mutex(true, IpcNames.TrayMutex, out bool isFirst);
+        if (!isFirst) return;
+        string? trayPath = FindTrayExecutable();
+        if (trayPath is null) return;
         try
         {
-            _serpentineSerial.Connect(SelectedSerialPort.PortName);
-        }
-        catch (Exception ex)
-        {
-            SerialStatusText = $"Error: {ex.Message}";
-            DiagnosticText = ex.Message;
-        }
-    }
-
-    // ---------- Xbox apply ----------
-    private void ApplyXboxSnapshot(XboxSnapshot s)
-    {
-        IsXboxConnected = true;
-        XboxStatusText = "Connected";
-        XboxDeviceText = $"XInput {s.UserIndex} • pakiet {s.PacketNumber}";
-        XboxBatteryText = s.BatteryText;
-        XboxRateText = RateText(_xboxTimes, DateTime.Now);
-
-        LeftThumbX = s.LeftThumbX; LeftThumbY = s.LeftThumbY;
-        RightThumbX = s.RightThumbX; RightThumbY = s.RightThumbY;
-        LeftTrigger = s.LeftTrigger; RightTrigger = s.RightTrigger;
-        LeftTriggerRaw = (int)Math.Round(s.LeftTrigger * 255);
-        RightTriggerRaw = (int)Math.Round(s.RightTrigger * 255);
-        DPadUp = s.DPadUp; DPadDown = s.DPadDown; DPadLeft = s.DPadLeft; DPadRight = s.DPadRight;
-        LeftShoulder = s.LeftShoulder; RightShoulder = s.RightShoulder;
-        LeftThumbClick = s.LeftThumbClick; RightThumbClick = s.RightThumbClick;
-        BackView = s.BackView; StartMenu = s.StartMenu; Guide = s.Guide;
-        ButtonA = s.ButtonA; ButtonB = s.ButtonB; ButtonX = s.ButtonX; ButtonY = s.ButtonY;
-    }
-
-    private void ApplyXboxConnection(bool connected)
-    {
-        if (connected) return; // details arrive with next snapshot
-        IsXboxConnected = false;
-        XboxStatusText = "Not connected";
-        XboxDeviceText = $"No device — XInput error {_xbox.LastErrorCode} (connect Xbox USB/BT)";
-        XboxBatteryText = "—";
-        XboxRateText = "0 Hz";
-        _xboxTimes.Clear();
-        LeftThumbX = LeftThumbY = RightThumbX = RightThumbY = 0;
-        LeftTrigger = RightTrigger = 0;
-        LeftTriggerRaw = RightTriggerRaw = 0;
-        DPadUp = DPadDown = DPadLeft = DPadRight = false;
-        LeftShoulder = RightShoulder = LeftThumbClick = RightThumbClick = false;
-        BackView = StartMenu = Guide = false;
-        ButtonA = ButtonB = ButtonX = ButtonY = false;
-    }
-
-    // ---------- Serpentine HID apply ----------
-    private void ApplySerpentineHidSample(SerpentineHidSample s)
-    {
-        _lastHidSampleUtc = s.Timestamp;
-        IsSerpentineConnected = true;
-        SerpentineStatusText = "Connected";
-        SerpentineTransportText = s.Transport;
-        SerpentineRateText = RateText(_hidTimes, s.Timestamp);
-
-        _serpentinePacketCount++;
-        SerpentinePacketsText = _serpentinePacketCount.ToString(CultureInfo.CurrentCulture);
-
-        AxisXRaw = Math.Clamp(s.AxisXRaw, short.MinValue, short.MaxValue);
-        AxisYRaw = Math.Clamp(s.AxisYRaw, short.MinValue, short.MaxValue);
-        AxisXNormalized = s.AxisXNormalized;
-        AxisYNormalized = s.AxisYNormalized;
-
-        bool preciseFresh = DateTime.Now - _lastPreciseAnglesUtc < TimeSpan.FromSeconds(3);
-        if (!preciseFresh)
-        {
-            DisplayRoll = EstimateAngle(s.AxisXNormalized);
-            DisplayPitch = EstimateAngle(s.AxisYNormalized);
-            RollSourceText = "szacunek z osi HID";
-        }
-
-        if (s.Device is not null) ApplySerpentineDeviceSelection(s.Device);
-        LastReportText = $"#{_serpentinePacketCount} • {s.Timestamp:HH:mm:ss.fff} • [{s.RawHex}]";
-    }
-
-    private void ApplySerpentineDeviceSelection(HidDeviceInfo? device)
-    {
-        if (device is null)
-        {
-            if (!IsSerpentineConnected)
+            Process.Start(new ProcessStartInfo(trayPath)
             {
-                SerpentineDeviceName = "Searching automatically…";
-                SerpentineVidPidText = "16C0:05DF (ESP BLE HID2)";
-                SerpentineTransportText = "BLE HID - no device";
-            }
-            return;
+                UseShellExecute = true,
+                WorkingDirectory = AppContext.BaseDirectory
+            });
         }
-
-        SerpentineDeviceName = string.IsNullOrWhiteSpace(device.ProductName)
-            ? (device.IsLikelySerpentine ? "ESP BLE HID2" : "Device HID")
-            : device.ProductName;
-        // BLE HID: Windows reports VID/PID = 0 - we identify by the BLE address from the path.
-        SerpentineVidPidText = device.VendorId == 0 && device.ProductId == 0 && device.BleAddress.Length > 0
-            ? $"BLE {device.BleAddress}"
-            : $"{device.VendorId:X4}:{device.ProductId:X4}";
-        SerpentineReportText = device.InputReportByteLength switch
+        catch (Exception) { /* service will be started manually from tray */ }
+        finally
         {
-            5 => "Raport HID ID 1 • 4 B payloadu (int16 LE ×2), co ~25 ms",
-            4 => "Raport HID • 4 B payloadu (int16 LE ×2)",
-            > 0 => $"Raport HID • {device.InputReportByteLength} B",
-            _ => "Raport HID (X/Y int16 LE)"
+            mutex.ReleaseMutex();
+        }
+    }
+
+    private static string? FindTrayExecutable()
+    {
+        string[] candidates =
+        {
+            Path.Combine(AppContext.BaseDirectory, "Serpentine.Tray.exe"),
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+                @"..\..\..\..\Serpentine.Tray\bin\Debug\net11.0-windows\Serpentine.Tray.exe"))
         };
+        return candidates.FirstOrDefault(File.Exists);
     }
 
-    private void ApplySerpentineConnection(bool connected, HidDeviceInfo? device)
+    private void ApplyTelemetry(ServiceTelemetry t)
     {
-        IsSerpentineConnected = connected;
-        SerpentineStatusText = connected ? "Connected" : "Not connected";
-        if (device is not null) ApplySerpentineDeviceSelection(device);
-        if (!connected)
+        IsXboxConnected = t.IsXboxConnected;
+        XboxStatusText = t.XboxStatusText;
+        XboxDeviceText = t.XboxDeviceText;
+        XboxBatteryText = t.XboxBatteryText;
+        XboxRateText = t.XboxRateText;
+        LeftThumbX = t.LeftThumbX; LeftThumbY = t.LeftThumbY;
+        RightThumbX = t.RightThumbX; RightThumbY = t.RightThumbY;
+        LeftTrigger = t.LeftTrigger; RightTrigger = t.RightTrigger;
+        LeftTriggerRaw = t.LeftTriggerRaw; RightTriggerRaw = t.RightTriggerRaw;
+        DPadUp = t.DPadUp; DPadDown = t.DPadDown; DPadLeft = t.DPadLeft; DPadRight = t.DPadRight;
+        LeftShoulder = t.LeftShoulder; RightShoulder = t.RightShoulder;
+        LeftThumbClick = t.LeftThumbClick; RightThumbClick = t.RightThumbClick;
+        BackView = t.BackView; StartMenu = t.StartMenu; Guide = t.Guide;
+        ButtonA = t.ButtonA; ButtonB = t.ButtonB; ButtonX = t.ButtonX; ButtonY = t.ButtonY;
+
+        IsSerpentineConnected = t.IsSerpentineConnected;
+        SerpentineStatusText = t.SerpentineStatusText;
+        SerpentineDeviceName = t.SerpentineDeviceName;
+        SerpentineVidPidText = t.SerpentineVidPidText;
+        SerpentineTransportText = t.SerpentineTransportText;
+        SerpentineReportText = t.SerpentineReportText;
+        SerpentinePacketsText = t.SerpentinePacketsText;
+        SerpentineRateText = t.SerpentineRateText;
+        AxisXRaw = t.AxisXRaw; AxisYRaw = t.AxisYRaw;
+        AxisXNormalized = t.AxisXNormalized; AxisYNormalized = t.AxisYNormalized;
+        DisplayRoll = t.DisplayRoll; DisplayPitch = t.DisplayPitch;
+        RollSourceText = t.RollSourceText;
+        LastReportText = t.LastReportText;
+
+        IsSerialConnected = t.IsSerialConnected;
+        SerialStatusText = t.SerialStatusText;
+        SerialButtonText = t.SerialButtonText;
+        AccelXText = t.AccelXText; AccelYText = t.AccelYText;
+        AccelZText = t.AccelZText; AccelMagText = t.AccelMagText;
+        GyroXText = t.GyroXText; GyroYText = t.GyroYText; GyroZText = t.GyroZText;
+        SerialLastLineText = t.SerialLastLineText;
+
+        DiagnosticText = t.DiagnosticText;
+
+        string hidSig = string.Join("|", t.HidCandidates.Select(c => c.DevicePath));
+        if (hidSig != _lastHidSignature)
         {
-            SerpentineRateText = "0 Hz";
-            _hidTimes.Clear();
-            if (!IsSerialConnected)
+            _lastHidSignature = hidSig;
+            _updatingHidLists = true;
+            try
             {
-                AxisXRaw = AxisYRaw = 0;
-                AxisXNormalized = AxisYNormalized = 0;
-                DisplayRoll = DisplayPitch = 0;
-                RollSourceText = "—";
+                HidCandidates.Clear();
+                foreach (var item in t.HidCandidates) HidCandidates.Add(item);
+                SelectedHidCandidate = HidCandidates.FirstOrDefault(c =>
+                    string.Equals(c.DevicePath, t.SelectedHidPath, StringComparison.OrdinalIgnoreCase))
+                    ?? HidCandidates.FirstOrDefault();
             }
-        }
-    }
-
-    private void ApplyHidCandidates(IReadOnlyList<HidDeviceInfo> candidates)
-    {
-        string? previousPath = SelectedHidCandidate?.DevicePath;
-        _suppressPreferredUpdate = true;
-        try
-        {
-            HidCandidates.Clear();
-            HidCandidates.Add(AutoHidCandidate);
-            foreach (var c in candidates) HidCandidates.Add(c);
-
-            SelectedHidCandidate = !string.IsNullOrWhiteSpace(previousPath)
-                ? HidCandidates.FirstOrDefault(c => string.Equals(c.DevicePath, previousPath, StringComparison.OrdinalIgnoreCase)) ?? AutoHidCandidate
-                : AutoHidCandidate;
-        }
-        finally { _suppressPreferredUpdate = false; }
-    }
-
-    // ---------- Serpentine serial apply ----------
-    private void ApplySerpentineSerialSample(SerpentineSample s)
-    {
-        AccelXText = F(s.AccelX, 3) + " g";
-        AccelYText = F(s.AccelY, 3) + " g";
-        AccelZText = F(s.AccelZ, 3) + " g";
-        AccelMagText = F(s.AccelMagnitude, 3) + " g";
-        GyroXText = F(s.GyroX, 1) + " °/s";
-        GyroYText = F(s.GyroY, 1) + " °/s";
-        GyroZText = F(s.GyroZ, 1) + " °/s";
-
-        bool hasPrecise = false;
-        if (s.Roll.HasValue) { DisplayRoll = s.Roll.Value; hasPrecise = true; }
-        if (s.Pitch.HasValue) { DisplayPitch = s.Pitch.Value; hasPrecise = true; }
-        if (hasPrecise)
-        {
-            _lastPreciseAnglesUtc = DateTime.Now;
-            RollSourceText = "exact (ESP log)";
+            finally { _updatingHidLists = false; }
         }
 
-        if (s.HidAxisXRaw.HasValue && s.HidAxisYRaw.HasValue)
+        string serialSig = string.Join("|", t.SerialPorts.Select(p => p.PortName));
+        if (serialSig != _lastSerialSignature)
         {
-            AxisXRaw = s.HidAxisXRaw.Value;
-            AxisYRaw = s.HidAxisYRaw.Value;
-            AxisXNormalized = Math.Clamp(s.HidAxisXRaw.Value / 32767.0, -1, 1);
-            AxisYNormalized = Math.Clamp(s.HidAxisYRaw.Value / 32767.0, -1, 1);
-            if (!hasPrecise)
+            _lastSerialSignature = serialSig;
+            _updatingHidLists = true;
+            try
             {
-                DisplayRoll = EstimateAngle(AxisXNormalized);
-                DisplayPitch = EstimateAngle(AxisYNormalized);
+                SerialPorts.Clear();
+                foreach (var item in t.SerialPorts) SerialPorts.Add(item);
+                SelectedSerialPort = SerialPorts.FirstOrDefault(p => p.PortName == t.SelectedSerialPort)
+                    ?? SerialPorts.FirstOrDefault(p => p.IsLikelySerpentine)
+                    ?? SerialPorts.FirstOrDefault();
             }
-        }
-
-        if (DateTime.Now - _lastHidSampleUtc >= TimeSpan.FromSeconds(2))
-        {
-            SerpentineRateText = RateText(_serialTimes, s.Timestamp);
-            if (!IsSerpentineConnected && (s.HidAxisXRaw.HasValue || s.Roll.HasValue))
-            {
-                IsSerpentineConnected = true;
-                SerpentineStatusText = "Connected (serial)";
-                SerpentineTransportText = "USB serial (ESP log)";
-            }
+            finally { _updatingHidLists = false; }
         }
     }
-
-    private void ApplySerialLine(string line)
-    {
-        if (line.Contains("FILTERED:", StringComparison.Ordinal))
-            SerialLastLineText = line;
-
-        string? calibration = FirmwareLogParser.ExtractCalibration(line);
-        if (calibration is not null) DiagnosticText = calibration;
-        else if (line.Contains("WHO_AM_I", StringComparison.Ordinal))
-            DiagnosticText = line.Trim();
-    }
-
-    private void ApplySerialConnection(bool connected, string? portName)
-    {
-        IsSerialConnected = connected;
-        SerialButtonText = connected ? "Disconnect" : "Connect";
-        SerialStatusText = connected
-            ? $"{portName} • 115200 bps"
-            : "Disconnected";
-        if (!connected)
-        {
-            AccelXText = AccelYText = AccelZText = AccelMagText = "—";
-            GyroXText = GyroYText = GyroZText = "—";
-            _lastPreciseAnglesUtc = DateTime.MinValue;
-            if (!IsSerpentineConnected) RollSourceText = "—";
-        }
-    }
-
-    // ---------- Helpers ----------
-    /// <summary>
-    /// Inverse mapping of firmware: angle 0 at ±1°, then linear to ±35° at ±32767.
-    /// </summary>
-    private static double EstimateAngle(double normalized)
-    {
-        double n = Math.Clamp(normalized, -1.0, 1.0);
-        if (Math.Abs(n) < 0.00003) return 0;
-        double magnitude = 1.0 + Math.Abs(n) * (35.0 - 1.0);
-        return Math.Clamp(Math.Sign(n) * magnitude, -35.0, 35.0);
-    }
-
-    private static string RateText(Queue<DateTime> times, DateTime now)
-    {
-        times.Enqueue(now);
-        while (times.Count > 0 && (now - times.Peek()).TotalSeconds > 2.0) times.Dequeue();
-        if (times.Count < 2) return "0 Hz";
-        double seconds = (now - times.Peek()).TotalSeconds;
-        if (seconds < 0.2) return "— Hz";
-        double hz = (times.Count - 1) / seconds;
-        return $"{hz.ToString("F0", CultureInfo.CurrentCulture)} Hz";
-    }
-
-    private static string F(double value, int decimals) =>
-        value.ToString($"F{decimals}", CultureInfo.InvariantCulture);
 
     private static void Post(Action action)
     {

@@ -288,7 +288,8 @@
                                                       ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                                       Margin="{TemplateBinding Padding}"
                                                       VerticalAlignment="Center"
-                                                      HorizontalAlignment="Left"/>
+                                                      HorizontalAlignment="Left"
+                                                      TextElement.Foreground="{StaticResource BrushText}"/>
                                     <Path Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center"
                                           Data="M 0 0 L 8 0 L 4 5 Z" Fill="{StaticResource BrushMuted}"/>
                                 </Grid>

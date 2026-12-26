@@ -1,9 +1,10 @@
 {
   "version": 2,
-  "dgSpecHash": "kwYQp7ODtNo=",
+  "dgSpecHash": "UiHo1+8EyZk=",
   "success": true,
   "projectFilePath": "C:\\Users\\nonco\\source\\repos\\Serpentine Utility\\Serpentine Utility.csproj",
   "expectedPackageFiles": [
+    "C:\\Users\\nonco\\.nuget\\packages\\nefarius.vigem.client\\1.21.256\\nefarius.vigem.client.1.21.256.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\runtime.android-arm.runtime.native.system.io.ports\\9.0.9\\runtime.android-arm.runtime.native.system.io.ports.9.0.9.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\runtime.android-arm64.runtime.native.system.io.ports\\9.0.9\\runtime.android-arm64.runtime.native.system.io.ports.9.0.9.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\runtime.android-x64.runtime.native.system.io.ports\\9.0.9\\runtime.android-x64.runtime.native.system.io.ports.9.0.9.nupkg.sha512",

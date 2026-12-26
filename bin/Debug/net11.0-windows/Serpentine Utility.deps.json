@@ -8,10 +8,19 @@
     ".NETCoreApp,Version=v11.0": {
       "Serpentine Utility/1.0.0": {
         "dependencies": {
-          "System.IO.Ports": "9.0.9"
+          "Serpentine.Core": "1.0.0"
         },
         "runtime": {
           "Serpentine Utility.dll": {}
+        }
+      },
+      "Nefarius.ViGEm.Client/1.21.256": {
+        "runtime": {
+          "lib/netstandard2.0/Nefarius.ViGEm.Client.dll": {
+            "assemblyVersion": "1.21.256.0",
+            "fileVersion": "1.21.256.0",
+            "localPath": "Nefarius.ViGEm.Client.dll"
+          }
         }
       },
       "runtime.android-arm.runtime.native.System.IO.Ports/9.0.9": {
@@ -221,6 +230,18 @@
             "localPath": "runtimes/win/lib/net9.0/System.IO.Ports.dll"
           }
         }
+      },
+      "Serpentine.Core/1.0.0": {
+        "dependencies": {
+          "Nefarius.ViGEm.Client": "1.21.256",
+          "System.IO.Ports": "9.0.9"
+        },
+        "runtime": {
+          "Serpentine.Core.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
       }
     }
   },
@@ -229,6 +250,13 @@
       "type": "project",
       "serviceable": false,
       "sha512": ""
+    },
+    "Nefarius.ViGEm.Client/1.21.256": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-VJMO6hkalOZ7YdXTwcR881aTgPZlN7thEs3x6CWE/kEu7SdE5bY7QuDXkR2eqXfPAee4NrxInIAqa45PorpTsA==",
+      "path": "nefarius.vigem.client/1.21.256",
+      "hashPath": "nefarius.vigem.client.1.21.256.nupkg.sha512"
     },
     "runtime.android-arm.runtime.native.System.IO.Ports/9.0.9": {
       "type": "package",
@@ -355,6 +383,11 @@
       "sha512": "sha512-zbry46Em5c8K0GN2QUAsnT6qQN6TpNsTKBw214Hi4hei1yt8l7QlRYfO5405NhTiPqeXBLbb7VALf2J2n5SS3w==",
       "path": "system.io.ports/9.0.9",
       "hashPath": "system.io.ports.9.0.9.nupkg.sha512"
+    },
+    "Serpentine.Core/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
     }
   }
 }

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Serpentine Utility.csproj" />
+  <Features>runtime-async=on</Features>
+</Solution>

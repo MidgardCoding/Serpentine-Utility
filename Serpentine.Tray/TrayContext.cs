@@ -17,9 +17,11 @@ internal sealed class TrayContext : ApplicationContext
     private readonly NotifyIcon _tray;
     private readonly TelemetryAggregator _aggregator = new();
     private readonly VirtualXboxController _virtual = new();
-    private readonly XboxService _xbox;
+    private readonly GamepadService _gamepad;
     private readonly SerpentineHidService _hid = new();
     private readonly SerpentineSerialService _serial = new();
+    private readonly SqliteSettingsStore _store = new();
+    private readonly SteeringProcessor _processor = new();
     private readonly IpcServer _ipc;
     private readonly CancellationTokenSource _cts = new();
     private readonly string _uiPath;
@@ -31,11 +33,28 @@ internal sealed class TrayContext : ApplicationContext
     private SerpentineHidSample? _latestHid;
     private string? _selectedSerialPort;
     private string _lastTooltip = "";
+    private AppSettings _settings;
+    private List<SteeringCurve> _curves;
+    private List<InputMapping> _mappings;
+    private List<GameConfiguration> _configurations;
+    private List<GameInfo> _detectedGames = new();
 
     public TrayContext()
     {
         _uiPath = ResolveUiPath();
-        _xbox = new XboxService(() => _virtual.IsConnected ? _virtual.LastSubmitted : null);
+        _settings = _store.LoadSettings();
+        _curves = _store.GetCurves();
+        _mappings = _store.GetMappings();
+        _configurations = _store.GetGameConfigurations();
+        _detectedGames = GameDiscovery.Discover();
+
+        _aggregator.SetSettings(_settings);
+        _aggregator.SetCurves(_curves);
+        _aggregator.SetMappings(_mappings);
+        _aggregator.SetGameConfigurations(_configurations);
+        _aggregator.SetDetectedGames(_detectedGames);
+
+        _gamepad = new GamepadService(() => _virtual.IsConnected ? _virtual.LastSubmitted : null);
 
         _installItem = new ToolStripMenuItem("Install ViGEmBus driver…", null, (_, _) => _ = InstallDriverAsync());
         _leftStickItem = new ToolStripMenuItem("Serpentine -> Left Stick", null, (_, _) => SetMerge(MergeMode.LeftStickOverride));
@@ -74,10 +93,12 @@ internal sealed class TrayContext : ApplicationContext
         _ipc = new IpcServer(_aggregator.Build, HandleCommandAsync);
         _ipc.Start();
 
-        if (!_virtual.TryConnect())
+        if (_settings.VirtualEnabled) _virtual.TryConnect();
+        else _virtual.SetEnabled(false);
+        if (!_virtual.DriverAvailable)
             _aggregator.SetDiagnostic(_virtual.Status + " — use the tray icon to install ViGEmBus.");
 
-        _xbox.Start();
+        ApplyDeviceSelection();
         _hid.Start();
         SetMerge(MergeMode.LeftStickOverride);
         RefreshDevices();
@@ -87,18 +108,24 @@ internal sealed class TrayContext : ApplicationContext
 
     private void WireReaders()
     {
-        _xbox.SnapshotReceived += s =>
+        _gamepad.SnapshotReceived += s =>
         {
             _latestXbox = s;
-            _aggregator.SetXboxErrorCode(0);
+            _aggregator.SetXboxErrorCode(_gamepad.LastXInputError);
             _aggregator.ApplyXboxSnapshot(s);
         };
-        _xbox.ConnectionChanged += connected =>
+        _gamepad.ConnectionChanged += connected =>
         {
             if (!connected) _latestXbox = null;
             _aggregator.ApplyXboxConnection(connected);
             Post(UpdateTrayText);
         };
+        _gamepad.DevicesChanged += d =>
+        {
+            _aggregator.SetDetectedGamepads(d);
+            _aggregator.SetGamepads(d.ToList());
+        };
+        _gamepad.Diagnostic += msg => _aggregator.SetDiagnostic(msg);
 
         _hid.SampleReceived += s =>
         {
@@ -131,7 +158,9 @@ internal sealed class TrayContext : ApplicationContext
         {
             try
             {
-                _virtual.Update(_latestXbox, _latestHid);
+                var merged = _processor.Process(_latestXbox, _latestHid, _settings, _curves, _mappings, DateTime.UtcNow);
+                _aggregator.SetSteeringLock(_processor.IsSteeringJoystickLocked, _processor.SecondsUntilUnlock);
+                _virtual.Update(_settings.VirtualEnabled ? merged : null, null);
                 await Task.Delay(16, token); // ~60 Hz virtual controller output
             }
             catch (OperationCanceledException) { break; }
@@ -175,14 +204,83 @@ internal sealed class TrayContext : ApplicationContext
                 case ServiceCommand.InstallDriver:
                     _ = InstallDriverAsync();
                     break;
+                case ServiceCommand.UpdateSettings update:
+                    ApplySettings(update.Settings);
+                    break;
+                case ServiceCommand.SaveCurve saveCurve:
+                    _store.SaveCurve(saveCurve.Curve);
+                    _curves = _store.GetCurves();
+                    _aggregator.SetCurves(_curves);
+                    _aggregator.SetDiagnostic($"Curve '{saveCurve.Curve.Name}' saved.");
+                    break;
+                case ServiceCommand.SaveMapping saveMapping:
+                    _store.SaveMapping(saveMapping.Mapping);
+                    _mappings = _store.GetMappings();
+                    _aggregator.SetMappings(_mappings);
+                    _aggregator.SetDiagnostic($"Mapping '{saveMapping.Mapping.Name}' saved.");
+                    break;
+                case ServiceCommand.SaveGameConfiguration saveConfig:
+                    int id = _store.SaveGameConfiguration(saveConfig.Configuration);
+                    saveConfig.Configuration.Id = id;
+                    _configurations = _store.GetGameConfigurations();
+                    _aggregator.SetGameConfigurations(_configurations);
+                    _aggregator.SetDiagnostic($"Game configuration '{saveConfig.Configuration.Name}' saved.");
+                    break;
+                case ServiceCommand.DeleteGameConfiguration deleteConfig:
+                    _store.DeleteGameConfiguration(deleteConfig.Id);
+                    _configurations = _store.GetGameConfigurations();
+                    _aggregator.SetGameConfigurations(_configurations);
+                    break;
+                case ServiceCommand.LoadGameConfiguration loadConfig:
+                    var found = _configurations.FirstOrDefault(c => c.Id == loadConfig.Id);
+                    if (found is not null)
+                    {
+                        ApplySettings(found.Settings);
+                        _aggregator.SetDiagnostic($"Loaded configuration '{found.Name}'.");
+                    }
+                    break;
+                case ServiceCommand.DiscoverGames:
+                    _detectedGames = GameDiscovery.Discover();
+                    _aggregator.SetDetectedGames(_detectedGames);
+                    _aggregator.SetDiagnostic($"Detected {_detectedGames.Count} games.");
+                    break;
             }
         });
         return Task.CompletedTask;
     }
 
+    private void ApplySettings(AppSettings settings)
+    {
+        _settings = settings;
+        _store.SaveSettings(settings);
+        _aggregator.SetSettings(settings);
+        _virtual.SetEnabled(settings.VirtualEnabled);
+        ApplyDeviceSelection();
+        if (!_virtual.IsConnected && _virtual.DriverAvailable && settings.VirtualEnabled)
+            _virtual.TryConnect();
+    }
+
+    private void ApplyDeviceSelection()
+    {
+        _gamepad.PreferredDeviceKey = _settings.GamepadDevice;
+        if (_settings.SerpentineDevice == "Auto")
+        {
+            _hid.SetPreferredDevice(null);
+            _aggregator.SetSelectedHid(null);
+        }
+        else
+        {
+            var dev = _aggregator.Build().SerpentineDevices.FirstOrDefault(c =>
+                string.Equals(c.DevicePath, _settings.SerpentineDevice, StringComparison.OrdinalIgnoreCase));
+            _hid.SetPreferredDevice(dev);
+            _aggregator.SetSelectedHid(dev);
+        }
+    }
+
     private void RefreshDevices()
     {
         _hid.RequestRefresh();
+        _aggregator.SetGamepads(GamepadDiscovery.Enumerate().Where(d => !d.IsVirtualXinput).ToList());
         var ports = SerpentineSerialService.GetPorts();
         _aggregator.SetSerialPorts(ports);
         _selectedSerialPort = _aggregator.Build().SelectedSerialPort;
@@ -267,7 +365,7 @@ internal sealed class TrayContext : ApplicationContext
         _tray.Visible = false;
         _cts.Cancel();
         _ipc.Dispose();
-        _xbox.Dispose();
+        _gamepad.Dispose();
         _hid.Dispose();
         _serial.Dispose();
         _virtual.Dispose();

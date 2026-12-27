@@ -1,9 +1,11 @@
 {
   "version": 2,
-  "dgSpecHash": "0ujA98T+18k=",
+  "dgSpecHash": "Mh8PjxfYN3k=",
   "success": true,
   "projectFilePath": "C:\\Users\\nonco\\source\\repos\\Serpentine Utility\\Serpentine.Tray\\Serpentine.Tray.csproj",
   "expectedPackageFiles": [
+    "C:\\Users\\nonco\\.nuget\\packages\\microsoft.data.sqlite\\11.0.1\\microsoft.data.sqlite.11.0.1.nupkg.sha512",
+    "C:\\Users\\nonco\\.nuget\\packages\\microsoft.data.sqlite.core\\11.0.1\\microsoft.data.sqlite.core.11.0.1.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\nefarius.vigem.client\\1.21.256\\nefarius.vigem.client.1.21.256.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\runtime.android-arm.runtime.native.system.io.ports\\9.0.9\\runtime.android-arm.runtime.native.system.io.ports.9.0.9.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\runtime.android-arm64.runtime.native.system.io.ports\\9.0.9\\runtime.android-arm64.runtime.native.system.io.ports.9.0.9.nupkg.sha512",
@@ -22,6 +24,11 @@
     "C:\\Users\\nonco\\.nuget\\packages\\runtime.native.system.io.ports\\9.0.9\\runtime.native.system.io.ports.9.0.9.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\runtime.osx-arm64.runtime.native.system.io.ports\\9.0.9\\runtime.osx-arm64.runtime.native.system.io.ports.9.0.9.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\runtime.osx-x64.runtime.native.system.io.ports\\9.0.9\\runtime.osx-x64.runtime.native.system.io.ports.9.0.9.nupkg.sha512",
+    "C:\\Users\\nonco\\.nuget\\packages\\sqlite\\3.53.4\\sqlite.3.53.4.nupkg.sha512",
+    "C:\\Users\\nonco\\.nuget\\packages\\sqlitepclraw.bundle_e_sqlite3\\3.0.5\\sqlitepclraw.bundle_e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\nonco\\.nuget\\packages\\sqlitepclraw.config.e_sqlite3\\3.0.5\\sqlitepclraw.config.e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\nonco\\.nuget\\packages\\sqlitepclraw.core\\3.0.5\\sqlitepclraw.core.3.0.5.nupkg.sha512",
+    "C:\\Users\\nonco\\.nuget\\packages\\sqlitepclraw.provider.e_sqlite3\\3.0.5\\sqlitepclraw.provider.e_sqlite3.3.0.5.nupkg.sha512",
     "C:\\Users\\nonco\\.nuget\\packages\\system.io.ports\\9.0.9\\system.io.ports.9.0.9.nupkg.sha512"
   ],
   "logs": []

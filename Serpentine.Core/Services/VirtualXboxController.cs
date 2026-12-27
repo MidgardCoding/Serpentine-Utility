@@ -102,6 +102,22 @@ public sealed class VirtualXboxController : IDisposable
         }
     }
 
+    /// <summary>Enables or disables the virtual controller without restarting the service.</summary>
+    public void SetEnabled(bool enabled)
+    {
+        if (enabled) TryConnect();
+        else
+        {
+            lock (_gate)
+            {
+                try { _controller?.Disconnect(); } catch { /* ignore */ }
+                _controller = null;
+                _status = "Virtual XInput controller disabled";
+            }
+            StatusChanged?.Invoke(Status);
+        }
+    }
+
     public void Update(XboxSnapshot? xbox, SerpentineHidSample? serpentine)
     {
         lock (_gate)

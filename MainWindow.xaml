@@ -4,18 +4,27 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:controls="clr-namespace:Serpentine_Utility.Controls"
-        xmlns:conv="clr-namespace:Serpentine_Utility.Converters"
         mc:Ignorable="d"
-        Title="Serpentine Utility" Width="1020" Height="740" MinWidth="840" MinHeight="600"
-        Background="{StaticResource BrushBackground}" Foreground="{StaticResource BrushText}"
+        Title="Serpentine Utility" Width="1480" Height="900" MinWidth="1180" MinHeight="680"
+        Background="{DynamicResource BrushBackground}" Foreground="{StaticResource BrushText}"
         FontFamily="{StaticResource FontMain}">
     <Window.Resources>
-        <conv:StickPositionConverter x:Key="StickPos"/>
         <Style x:Key="SketchValue" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource FontMono}"/>
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="Foreground" Value="{StaticResource BrushMuted}"/>
             <Setter Property="TextAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SettingTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushMuted}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SettingValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource FontMono}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
     </Window.Resources>
 
@@ -29,214 +38,280 @@
         <!-- Header -->
         <Border Grid.Row="0" Padding="20,9" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1"
                 Background="{StaticResource BrushCard}">
-            <Grid MaxWidth="760" HorizontalAlignment="Center">
+            <Grid MaxWidth="1360" HorizontalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Serpentine Utility" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"/>
+                <Border Width="28" Height="28" CornerRadius="8" Margin="0,0,10,0"
+                        Background="{DynamicResource BrushAccent}">
+                    <TextBlock Text="S" FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource BrushOnAccent}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Grid.Column="1" Text="Serpentine Utility" FontSize="16" FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+                <Border Grid.Column="2" CornerRadius="999" Padding="10,4" Margin="0,0,14,0"
+                        Background="{DynamicResource BrushAccentDark}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding PresetLabel}" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushAccentLight}"/>
+                        <TextBlock Text="  •  " FontSize="11" Foreground="{StaticResource BrushMuted}"/>
+                        <TextBlock Text="{Binding ControllerName}" FontSize="11" Foreground="{StaticResource BrushText}"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Style="{StaticResource ConnectionDotXbox}" Margin="0,0,7,0" ToolTip="Controller"/>
+                    <Ellipse Style="{StaticResource ConnectionDotSerpentine}" ToolTip="Serpentine"/>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Content -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Grid Margin="16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="760"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+        <!-- Main 3-column workspace -->
+        <Grid Grid.Row="1" Margin="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="268"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="296"/>
+            </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="1">
-
-                    <!-- Xbox: live controller -->
-                    <Border Style="{StaticResource CardBorder}">
+            <!-- LEFT: Virtual Controller settings (visual only) -->
+            <Border Grid.Column="0" Style="{StaticResource SidePanel}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Xbox Wireless Controller" Style="{StaticResource TitleText}"/>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding XboxBatteryText}" Style="{StaticResource MonoMutedText}" Margin="0,0,12,0"/>
-                                    <TextBlock Text="{Binding XboxRateText}" Style="{StaticResource MonoMutedText}"/>
-                                </StackPanel>
-                            </Grid>
+                            <TextBlock Text="Virtual Controller" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="Enable / disable live" Style="{StaticResource SubtitleText}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" IsChecked="{Binding VirtualEnabled}"
+                                      Style="{StaticResource SwitchToggle}" VerticalAlignment="Center"/>
+                    </Grid>
 
-                            <Viewbox Stretch="Uniform" Height="252" Margin="0,4,0,0">
-                                <Canvas Width="560" Height="290">
-                                    <controls:LinearBar Canvas.Left="74" Canvas.Top="10" Width="120" Height="25"
-                                                        Minimum="0" Maximum="1" Value="{Binding LeftTrigger}" HorizontalAlignment="Center" VerticalAlignment="Top"/>
-                                    <controls:LinearBar Canvas.Left="368" Canvas.Top="10" Width="119" Height="25"
-                                                        Minimum="0" Maximum="1" Value="{Binding RightTrigger}" HorizontalAlignment="Center" VerticalAlignment="Top"/>
-
-                                    <ToggleButton Canvas.Left="70" Canvas.Top="35" Width="93" Height="28" Content="LB"
-                                                  IsChecked="{Binding LeftShoulder, Mode=OneWay}" Style="{StaticResource ChipToggle}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                    <ToggleButton Canvas.Left="399" Canvas.Top="35" Width="93" Height="28" Content="RB"
-                                                  IsChecked="{Binding RightShoulder, Mode=OneWay}" Style="{StaticResource ChipToggle}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-
-                                    <Rectangle Canvas.Left="66" Canvas.Top="138" Width="74" Height="112" RadiusX="34" RadiusY="34"
-                                               Fill="#1D2B22" Stroke="{StaticResource BrushJungle}" StrokeThickness="1.2">
-                                        <Rectangle.RenderTransform>
-                                            <RotateTransform Angle="22" CenterX="37" CenterY="20"/>
-                                        </Rectangle.RenderTransform>
-                                    </Rectangle>
-                                    <Rectangle Canvas.Left="420" Canvas.Top="138" Width="74" Height="112" RadiusX="34" RadiusY="34"
-                                               Fill="#1D2B22" Stroke="{StaticResource BrushJungle}" StrokeThickness="1.2">
-                                        <Rectangle.RenderTransform>
-                                            <RotateTransform Angle="-22" CenterX="37" CenterY="20"/>
-                                        </Rectangle.RenderTransform>
-                                    </Rectangle>
-
-                                    <Rectangle Canvas.Left="75" Canvas.Top="52" Width="410" Height="158" RadiusX="62" RadiusY="62"
-                                               Fill="#1D2B22" Stroke="{StaticResource BrushJungle}" StrokeThickness="1.2"/>
-
-                                    <Ellipse Canvas.Left="142" Canvas.Top="78" Width="74" Height="74"
-                                             Fill="#141F18" Stroke="#33493A" StrokeThickness="1.5"/>
-                                    <Ellipse Width="26" Height="26" Fill="{StaticResource BrushJungle}" Stroke="White" StrokeThickness="2"
-                                             Canvas.Left="{Binding LeftThumbX, Mode=OneWay, Converter={StaticResource StickPos}, ConverterParameter='166;24'}"
-                                             Canvas.Top="{Binding LeftThumbY, Mode=OneWay, Converter={StaticResource StickPos}, ConverterParameter='102;-24'}"/>
-
-                                    <Rectangle Canvas.Left="118" Canvas.Top="161" Width="51" Height="21" RadiusX="5" RadiusY="5" Fill="#2A3D30"/>
-                                    <Rectangle Canvas.Left="133" Canvas.Top="146" Width="21" Height="51" RadiusX="5" RadiusY="5" Fill="#2A3D30"/>
-                                    <ToggleButton Canvas.Left="133" Canvas.Top="146" Width="21" Height="21" Content="▲" FontSize="10"
-                                                  IsChecked="{Binding DPadUp, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-                                    <ToggleButton Canvas.Left="133" Canvas.Top="176" Width="21" Height="21" Content="▼" FontSize="10"
-                                                  IsChecked="{Binding DPadDown, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-                                    <ToggleButton Canvas.Left="118" Canvas.Top="161" Width="21" Height="21" Content="◀" FontSize="10"
-                                                  IsChecked="{Binding DPadLeft, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-                                    <ToggleButton Canvas.Left="148" Canvas.Top="161" Width="21" Height="21" Content="▶" FontSize="10"
-                                                  IsChecked="{Binding DPadRight, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-
-                                    <Ellipse Canvas.Left="233" Canvas.Top="109" Width="74" Height="74"
-                                             Fill="#141F18" Stroke="#33493A" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Top"/>
-                                    <Ellipse Width="26" Height="26" Fill="{StaticResource BrushJungle}" Stroke="White" StrokeThickness="2"
-                                             Canvas.Left="{Binding RightThumbX, Mode=OneWay, Converter={StaticResource StickPos}, ConverterParameter='257;24'}"
-                                             Canvas.Top="{Binding RightThumbY, Mode=OneWay, Converter={StaticResource StickPos}, ConverterParameter='131;-24'}"/>
-
-                                    <ToggleButton Canvas.Left="214" Canvas.Top="66" Width="30" Height="30" Content="▣" FontSize="11"
-                                                  IsChecked="{Binding BackView, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-                                    <ToggleButton Canvas.Left="252" Canvas.Top="62" Width="38" Height="38" Content="X" FontSize="16"
-                                                  IsChecked="{Binding Guide, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-                                    <ToggleButton Canvas.Left="298" Canvas.Top="66" Width="30" Height="30" Content="☰" FontSize="12"
-                                                  IsChecked="{Binding StartMenu, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-
-                                    <ToggleButton Canvas.Left="377" Canvas.Top="68" Width="34" Height="34" Content="Y"
-                                                  IsChecked="{Binding ButtonY, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-                                    <ToggleButton Canvas.Left="341" Canvas.Top="104" Width="34" Height="34" Content="X"
-                                                  IsChecked="{Binding ButtonX, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-                                    <ToggleButton Canvas.Left="413" Canvas.Top="104" Width="34" Height="34" Content="B"
-                                                  IsChecked="{Binding ButtonB, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-                                    <ToggleButton Canvas.Left="377" Canvas.Top="140" Width="34" Height="34" Content="A"
-                                                  IsChecked="{Binding ButtonA, Mode=OneWay}" Style="{StaticResource RoundToggle}"/>
-
-                                    <TextBlock Canvas.Left="140" Canvas.Top="258" Width="117" Style="{StaticResource SketchValue}" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <Run Text="{Binding LeftThumbX, Mode=OneWay, StringFormat={}{0:F2}}"/>
-                                        <Run Text=", "/><Run Text="{Binding LeftThumbY, Mode=OneWay, StringFormat={}{0:F2}}"/>
-                                    </TextBlock>
-                                    <TextBlock Canvas.Left="277" Canvas.Top="258" Width="117" Style="{StaticResource SketchValue}" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <Run Text="{Binding RightThumbX, Mode=OneWay, StringFormat={}{0:F2}}"/>
-                                        <Run Text=", "/><Run Text="{Binding RightThumbY, Mode=OneWay, StringFormat={}{0:F2}}"/>
-                                    </TextBlock>
-                                </Canvas>
-                            </Viewbox>
+                    <Border Style="{StaticResource SettingRow}">
+                        <StackPanel>
+                            <TextBlock Text="Steering source" Style="{StaticResource SettingTitle}"/>
+                            <ComboBox Margin="0,6,0,0" Style="{StaticResource DarkComboBox}"
+                                      ItemContainerStyle="{StaticResource DarkComboBoxItem}"
+                                      ItemsSource="{Binding SteeringSources}"
+                                      SelectedItem="{Binding SteeringSource}"/>
                         </StackPanel>
                     </Border>
 
-                    <!-- Serpentine -->
-                    <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                    <Border Style="{StaticResource SettingRow}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Override steering joystick" Style="{StaticResource SettingTitle}"/>
+                            <ToggleButton Grid.Column="1" IsChecked="{Binding OverrideSteeringJoystick}"
+                                          Style="{StaticResource SwitchToggle}"/>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingRow}">
                         <StackPanel>
                             <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Serpentine" Style="{StaticResource TitleText}"/>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding SerpentinePacketsText}" Style="{StaticResource MonoMutedText}" Margin="0,0,12,0"/>
-                                    <TextBlock Text="{Binding SerpentineRateText}" Style="{StaticResource MonoMutedText}"/>
-                                </StackPanel>
+                                <TextBlock Text="Override timeout" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="{Binding OverrideTimeout, StringFormat={}{0:F1} s}"
+                                           Style="{StaticResource SettingValue}" HorizontalAlignment="Right"/>
                             </Grid>
+                            <Slider Minimum="0" Maximum="3" TickFrequency="0.1" IsSnapToTickEnabled="True"
+                                    Value="{Binding OverrideTimeout}" Margin="0,6,0,0"
+                                    Foreground="{DynamicResource BrushAccent}"/>
+                        </StackPanel>
+                    </Border>
 
-                            <Grid Margin="0,10,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <ComboBox Style="{StaticResource DarkComboBox}"
-                                          DropDownOpened="HidCombo_DropDownOpened"
-                                          ItemContainerStyle="{StaticResource DarkComboBoxItem}"
-                                          ItemsSource="{Binding HidCandidates}"
-                                          SelectedItem="{Binding SelectedHidCandidate}"
-                                          ToolTip="Automatic selection is Serpentine (16C0:05DF). You can also pick another gamepad device manually."/>
-                                <Button Grid.Column="1" Content="↻" Width="34" Style="{StaticResource GhostButton}"
-                                        Margin="8,0,0,0" Command="{Binding RefreshDevicesCommand}" ToolTip="Refresh devices"/>
+                    <Border Style="{StaticResource SettingRow}">
+                        <StackPanel>
+                            <TextBlock Text="Steering curve" Style="{StaticResource SettingTitle}"/>
+                            <ComboBox Margin="0,6,0,0" Style="{StaticResource DarkComboBox}"
+                                      ItemContainerStyle="{StaticResource DarkComboBoxItem}"
+                                      ItemsSource="{Binding SteeringCurves}"
+                                      SelectedItem="{Binding SteeringCurve}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingRow}">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="Output smoothing" Style="{StaticResource SettingTitle}"/>
+                                <TextBlock Text="{Binding OutputSmoothing, StringFormat={}{0:F0}%}"
+                                           Style="{StaticResource SettingValue}" HorizontalAlignment="Right"/>
                             </Grid>
+                            <Slider Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                    Value="{Binding OutputSmoothing}" Margin="0,6,0,0"
+                                    Foreground="{DynamicResource BrushAccent}"/>
+                        </StackPanel>
+                    </Border>
 
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
-                                <controls:StickPad Width="196" Height="196" Margin="0,0,26,0"
-                                                   X="{Binding AxisXNormalized}" Y="{Binding AxisYNormalized}" Deadzone="0.03"/>
+                    <Border Style="{StaticResource SettingRow}">
+                        <StackPanel>
+                            <TextBlock Text="Controller mapping" Style="{StaticResource SettingTitle}"/>
+                            <ComboBox Margin="0,6,0,0" Style="{StaticResource DarkComboBox}"
+                                      ItemContainerStyle="{StaticResource DarkComboBoxItem}"
+                                      ItemsSource="{Binding ControllerMappings}"
+                                      SelectedItem="{Binding ControllerMapping}"/>
+                        </StackPanel>
+                    </Border>
 
-                                <StackPanel Width="330" VerticalAlignment="Center">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="18"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="72"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="X" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center"/>
-                                        <controls:LinearBar Grid.Column="1" Height="13" Minimum="-32768" Maximum="32767" Value="{Binding AxisXRaw}"/>
-                                        <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" TextAlignment="Right" Margin="6,0,0,0"
-                                                   Text="{Binding AxisXRaw}"/>
-                                    </Grid>
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="18"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="72"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Y" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center"/>
-                                        <controls:LinearBar Grid.Column="1" Height="13" Minimum="-32768" Maximum="32767" Value="{Binding AxisYRaw}"/>
-                                        <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" TextAlignment="Right" Margin="6,0,0,0"
-                                                   Text="{Binding AxisYRaw}"/>
-                                    </Grid>
-                                    <Grid Margin="0,14,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="18"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="72"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="R" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center"/>
-                                        <controls:LinearBar Grid.Column="1" Height="13" Minimum="-40" Maximum="40" Value="{Binding DisplayRoll}"/>
-                                        <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" TextAlignment="Right" Margin="6,0,0,0">
-                                            <Run Text="{Binding DisplayRoll, StringFormat={}{0:F1}}"/><Run Text="°"/>
-                                        </TextBlock>
-                                    </Grid>
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="18"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="72"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="P" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center"/>
-                                        <controls:LinearBar Grid.Column="1" Height="13" Minimum="-40" Maximum="40" Value="{Binding DisplayPitch}"/>
-                                        <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" TextAlignment="Right" Margin="6,0,0,0">
-                                            <Run Text="{Binding DisplayPitch, StringFormat={}{0:F1}}"/><Run Text="°"/>
-                                        </TextBlock>
-                                    </Grid>
-                                </StackPanel>
-                            </StackPanel>
+                    <Border Style="{StaticResource SettingRow}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Auto-connect" Style="{StaticResource SettingTitle}"/>
+                            <ToggleButton Grid.Column="1" IsChecked="{Binding AutoConnect}"
+                                          Style="{StaticResource SwitchToggle}"/>
+                        </Grid>
+                    </Border>
 
-                            <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,14,0,0"/>
+                    <Border Style="{StaticResource SettingRow}" Margin="0">
+                        <StackPanel>
+                            <TextBlock Text="Device selection" Style="{StaticResource SettingTitle}"/>
+                            <ComboBox Margin="0,6,0,0" Style="{StaticResource DarkComboBox}"
+                                      ItemContainerStyle="{StaticResource DarkComboBoxItem}"
+                                      ItemsSource="{Binding DeviceSelections}"
+                                      SelectedItem="{Binding DeviceSelection}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
 
-                            <!-- USB serial log: only visible when connected -->
-                            <StackPanel Margin="0,10,0,0">
+            <!-- CENTER: dashboard, centered both horizontally and vertically -->
+            <Grid Grid.Column="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="720"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel VerticalAlignment="Center" Margin="0,8">
+                        <!-- Controller (preset-aware visualization) -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="300"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding ControllerName}" Style="{StaticResource TitleText}"/>
+                                        <TextBlock Text="{Binding XboxDeviceText}" Style="{StaticResource SubtitleText}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding XboxBatteryText}" Style="{StaticResource MonoMutedText}" Margin="0,0,12,0"/>
+                                        <TextBlock Text="{Binding XboxRateText}" Style="{StaticResource MonoMutedText}"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <controls:GamepadVisual Height="244" Margin="0,6,0,0" HorizontalAlignment="Center"
+                                                        State="{Binding VisualState}"
+                                                        AccentBrush="{DynamicResource BrushAccent}"
+                                                        AccentLightBrush="{DynamicResource BrushAccentLight}"
+                                                        OnAccentBrush="{DynamicResource BrushOnAccent}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Serpentine -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Serpentine" Style="{StaticResource TitleText}"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SerpentinePacketsText}" Style="{StaticResource MonoMutedText}" Margin="0,0,12,0"/>
+                                        <TextBlock Text="{Binding SerpentineRateText}" Style="{StaticResource MonoMutedText}"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox Style="{StaticResource DarkComboBox}"
+                                              DropDownOpened="HidCombo_DropDownOpened"
+                                              ItemContainerStyle="{StaticResource DarkComboBoxItem}"
+                                              ItemsSource="{Binding HidCandidates}"
+                                              SelectedItem="{Binding SelectedHidCandidate}"/>
+                                    <Button Grid.Column="1" Content="↻" Width="34" Style="{StaticResource GhostButton}"
+                                            Margin="8,0,0,0" Command="{Binding RefreshDevicesCommand}" ToolTip="Refresh devices"/>
+                                </Grid>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                                    <controls:StickPad Width="196" Height="196" Margin="0,0,26,0"
+                                                       X="{Binding AxisXNormalized}" Y="{Binding AxisYNormalized}" Deadzone="0.03"
+                                                       AccentBrush="{DynamicResource BrushAccent}"/>
+                                    <StackPanel Width="320" VerticalAlignment="Center">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="18"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="72"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="X" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center"/>
+                                            <controls:LinearBar Grid.Column="1" Height="13" Minimum="-32768" Maximum="32767" Value="{Binding AxisXRaw}"
+                                                                FillBrush="{DynamicResource BrushAccent}"/>
+                                            <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" TextAlignment="Right" Margin="6,0,0,0"
+                                                       Text="{Binding AxisXRaw}"/>
+                                        </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="18"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="72"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Y" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center"/>
+                                            <controls:LinearBar Grid.Column="1" Height="13" Minimum="-32768" Maximum="32767" Value="{Binding AxisYRaw}"
+                                                                FillBrush="{DynamicResource BrushAccent}"/>
+                                            <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" TextAlignment="Right" Margin="6,0,0,0"
+                                                       Text="{Binding AxisYRaw}"/>
+                                        </Grid>
+                                        <Grid Margin="0,14,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="18"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="72"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="R" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center"/>
+                                            <controls:LinearBar Grid.Column="1" Height="13" Minimum="-40" Maximum="40" Value="{Binding DisplayRoll}"
+                                                                FillBrush="{DynamicResource BrushAccent}"/>
+                                            <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" TextAlignment="Right" Margin="6,0,0,0">
+                                                <Run Text="{Binding DisplayRoll, StringFormat={}{0:F1}}"/><Run Text="°"/>
+                                            </TextBlock>
+                                        </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="18"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="72"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="P" Style="{StaticResource MonoMutedText}" VerticalAlignment="Center"/>
+                                            <controls:LinearBar Grid.Column="1" Height="13" Minimum="-40" Maximum="40" Value="{Binding DisplayPitch}"
+                                                                FillBrush="{DynamicResource BrushAccent}"/>
+                                            <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" TextAlignment="Right" Margin="6,0,0,0">
+                                                <Run Text="{Binding DisplayPitch, StringFormat={}{0:F1}}"/><Run Text="°"/>
+                                            </TextBlock>
+                                        </Grid>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,14,0,0"/>
+
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="290"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
@@ -250,6 +325,7 @@
                                     <TextBlock Grid.Column="2" Style="{StaticResource MonoMutedText}" HorizontalAlignment="Right"
                                                VerticalAlignment="Center" Margin="12,0,0,0" Text="{Binding SerialStatusText}"/>
                                 </Grid>
+
                                 <WrapPanel Margin="0,8,0,0">
                                     <WrapPanel.Style>
                                         <Style TargetType="WrapPanel">
@@ -273,18 +349,38 @@
                                     </TextBlock>
                                 </WrapPanel>
                             </StackPanel>
-
-                            <TextBlock Text="{Binding LastReportText}" Style="{StaticResource MonoMutedText}" Margin="0,8,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
-        </ScrollViewer>
+
+            <!-- RIGHT: Game Configurations (appearance only, no placeholders) -->
+            <Border Grid.Column="2" Style="{StaticResource SidePanel}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="Game Configurations" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Style="{StaticResource SearchBox}" Text="{Binding GameSearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button Grid.Column="1" Content="+" Style="{StaticResource AddButton}"
+                                    Margin="8,0,0,0" Command="{Binding AddGameConfigurationCommand}" ToolTip="Add game configuration"/>
+                        </Grid>
+                        <Border Height="1" Background="{StaticResource BrushBorder}" Margin="0,12,0,8"/>
+                    </StackPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding GameConfigurations}"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <!-- Footer -->
         <Border Grid.Row="2" Style="{StaticResource StatusFooterStyle}">
-            <TextBlock MaxWidth="760" HorizontalAlignment="Center" Text="{Binding DiagnosticText}"
+            <TextBlock MaxWidth="1360" HorizontalAlignment="Center" Text="{Binding DiagnosticText}"
                        Style="{StaticResource FooterDiagnosticText}"/>
         </Border>
     </Grid>

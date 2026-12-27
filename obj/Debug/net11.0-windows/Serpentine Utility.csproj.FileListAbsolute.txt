@@ -56,3 +56,13 @@ C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpent
 C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Tray.runtimeconfig.json
 C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Tray.runtimeconfig.dev.json
 C:\Users\nonco\source\repos\Serpentine Utility\bin\Debug\net11.0-windows\Serpentine.Tray.exe
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine.Tray.deps.json
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine.Tray.runtimeconfig.json
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine.Tray.runtimeconfig.dev.json
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine.Tray.exe
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine Utility.exe
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine Utility.deps.json
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine Utility.runtimeconfig.json
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine Utility.runtimeconfig.dev.json
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine Utility.dll
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine Utility.pdb

@@ -17,6 +17,12 @@ public static class IpcNames
 /// <summary>Complete live state sent from the background tray service to the UI.</summary>
 public sealed record ServiceTelemetry
 {
+    public ControllerPreset ControllerPreset { get; init; } = ControllerPreset.Xbox;
+    public string ControllerName { get; init; } = "Xbox Wireless Controller";
+    public int ControllerVendorId { get; init; } = 0x045E;
+    public int ControllerProductId { get; init; }
+    public List<GamepadDeviceInfo> DetectedGamepads { get; init; } = new();
+
     public bool IsXboxConnected { get; init; }
     public string XboxStatusText { get; init; } = "Not connected";
     public string XboxDeviceText { get; init; } = "No device";
@@ -76,6 +82,16 @@ public sealed record ServiceTelemetry
     public string SerialLastLineText { get; init; } = "—";
 
     public string DiagnosticText { get; init; } = "Ready.";
+    public AppSettings Settings { get; init; } = new();
+    public List<SteeringCurve> Curves { get; init; } = new();
+    public List<InputMapping> Mappings { get; init; } = new();
+    public List<GameConfiguration> GameConfigurations { get; init; } = new();
+    public List<GameInfo> DetectedGames { get; init; } = new();
+    public List<GamepadDeviceInfo> Gamepads { get; init; } = new();
+    public List<HidDeviceInfo> SerpentineDevices { get; init; } = new();
+    public bool SteeringJoystickLocked { get; init; }
+    public double SecondsUntilUnlock { get; init; }
+
     public bool VirtualConnected { get; init; }
     public bool DriverAvailable { get; init; }
     public string VirtualStatus { get; init; } = "";
@@ -94,6 +110,13 @@ public sealed record ServiceTelemetry
 [System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.ToggleSerial), "toggleSerial")]
 [System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.SetMergeMode), "mergeMode")]
 [System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.InstallDriver), "installDriver")]
+[System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.UpdateSettings), "updateSettings")]
+[System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.SaveCurve), "saveCurve")]
+[System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.SaveMapping), "saveMapping")]
+[System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.SaveGameConfiguration), "saveGameConfig")]
+[System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.DeleteGameConfiguration), "deleteGameConfig")]
+[System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.LoadGameConfiguration), "loadGameConfig")]
+[System.Text.Json.Serialization.JsonDerivedType(typeof(ServiceCommand.DiscoverGames), "discoverGames")]
 public abstract record ServiceCommand
 {
     public sealed record RefreshDevices : ServiceCommand;
@@ -102,6 +125,13 @@ public abstract record ServiceCommand
     public sealed record ToggleSerial : ServiceCommand;
     public sealed record SetMergeMode(MergeMode Mode) : ServiceCommand;
     public sealed record InstallDriver : ServiceCommand;
+    public sealed record UpdateSettings(AppSettings Settings) : ServiceCommand;
+    public sealed record SaveCurve(SteeringCurve Curve) : ServiceCommand;
+    public sealed record SaveMapping(InputMapping Mapping) : ServiceCommand;
+    public sealed record SaveGameConfiguration(GameConfiguration Configuration) : ServiceCommand;
+    public sealed record DeleteGameConfiguration(int Id) : ServiceCommand;
+    public sealed record LoadGameConfiguration(int Id) : ServiceCommand;
+    public sealed record DiscoverGames : ServiceCommand;
 }
 
 internal static class IpcProtocol

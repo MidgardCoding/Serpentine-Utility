@@ -4,19 +4,20 @@
              xmlns:local="clr-namespace:Serpentine_Utility"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- ============ Palette: dark theme + Jungle Green #57A773 ============ -->
+        <!-- ============ Base dark palette + dynamic accent (Xbox / PlayStation / Generic) ============ -->
         <SolidColorBrush x:Key="BrushBackground" Color="#0E1511"/>
         <SolidColorBrush x:Key="BrushCard" Color="#17211B"/>
         <SolidColorBrush x:Key="BrushCardElevated" Color="#1C2A21"/>
         <SolidColorBrush x:Key="BrushSubCard" Color="#131D16"/>
         <SolidColorBrush x:Key="BrushBorder" Color="#2A3F31"/>
-        <SolidColorBrush x:Key="BrushJungle" Color="#57A773"/>
-        <SolidColorBrush x:Key="BrushJungleDark" Color="#2F6B47"/>
-        <SolidColorBrush x:Key="BrushJungleLight" Color="#9ADBB4"/>
         <SolidColorBrush x:Key="BrushText" Color="#EEF5F0"/>
         <SolidColorBrush x:Key="BrushMuted" Color="#9AB0A2"/>
         <SolidColorBrush x:Key="BrushTrack" Color="#24382B"/>
-        <SolidColorBrush x:Key="BrushOnJungle" Color="#0D1A12"/>
+        <SolidColorBrush x:Key="BrushAccent" Color="#57A773"/>
+        <SolidColorBrush x:Key="BrushAccentDark" Color="#2F6B47"/>
+        <SolidColorBrush x:Key="BrushAccentLight" Color="#9ADBB4"/>
+        <SolidColorBrush x:Key="BrushOnAccent" Color="#0D1A12"/>
+        <SolidColorBrush x:Key="BrushTint" Color="#1E3A29"/>
 
         <FontFamily x:Key="FontMain">Segoe UI</FontFamily>
         <FontFamily x:Key="FontMono">Consolas</FontFamily>
@@ -74,7 +75,7 @@
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsXboxConnected}" Value="True">
                     <Setter Property="Background" Value="#1E3A29"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource BrushJungle}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -88,7 +89,7 @@
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSerpentineConnected}" Value="True">
                     <Setter Property="Background" Value="#1E3A29"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource BrushJungle}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -99,7 +100,7 @@
             <Setter Property="Fill" Value="{StaticResource BrushMuted}"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsXboxConnected}" Value="True">
-                    <Setter Property="Fill" Value="{StaticResource BrushJungle}"/>
+                    <Setter Property="Fill" Value="{DynamicResource BrushAccent}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -110,7 +111,7 @@
             <Setter Property="Fill" Value="{StaticResource BrushMuted}"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSerpentineConnected}" Value="True">
-                    <Setter Property="Fill" Value="{StaticResource BrushJungle}"/>
+                    <Setter Property="Fill" Value="{DynamicResource BrushAccent}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -120,9 +121,9 @@
             <Setter Property="FontFamily" Value="{StaticResource FontMain}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource BrushOnJungle}"/>
-            <Setter Property="Background" Value="{StaticResource BrushJungle}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BrushJungleLight}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushOnAccent}"/>
+            <Setter Property="Background" Value="{DynamicResource BrushAccent}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentLight}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="14,7"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -139,10 +140,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource BrushJungleLight}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource BrushAccentLight}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource BrushJungleDark}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource BrushAccentDark}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -158,12 +159,12 @@
             <Setter Property="Padding" Value="22,8"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsXboxConnected}" Value="True">
-                    <Setter Property="Background" Value="#1B3023"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource BrushJungleDark}"/>
+                    <Setter Property="Background" Value="{DynamicResource BrushAccentDark}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentDark}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSerpentineConnected}" Value="True">
-                    <Setter Property="Background" Value="#1B3023"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource BrushJungleDark}"/>
+                    <Setter Property="Background" Value="{DynamicResource BrushAccentDark}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentDark}"/>
                 </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
@@ -171,8 +172,8 @@
                         <Condition Binding="{Binding IsSerpentineConnected}" Value="True"/>
                     </MultiDataTrigger.Conditions>
                     <MultiDataTrigger.Setters>
-                        <Setter Property="Background" Value="#2F6B47"/>
-                        <Setter Property="BorderBrush" Value="{StaticResource BrushJungleLight}"/>
+                        <Setter Property="Background" Value="{DynamicResource BrushAccent}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentLight}"/>
                     </MultiDataTrigger.Setters>
                 </MultiDataTrigger>
             </Style.Triggers>
@@ -185,10 +186,10 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsXboxConnected}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource BrushJungleLight}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource BrushAccentLight}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSerpentineConnected}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource BrushJungleLight}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource BrushAccentLight}"/>
                 </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
@@ -204,7 +205,7 @@
         </Style>
 
         <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-            <Setter Property="Foreground" Value="{StaticResource BrushJungleLight}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushAccentLight}"/>
             <Setter Property="Background" Value="{StaticResource BrushCardElevated}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
         </Style>
@@ -237,9 +238,9 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsChecked" Value="True">
-                    <Setter Property="Background" Value="{StaticResource BrushJungle}"/>
-                    <Setter Property="BorderBrush" Value="{StaticResource BrushJungleLight}"/>
-                    <Setter Property="Foreground" Value="{StaticResource BrushOnJungle}"/>
+                    <Setter Property="Background" Value="{DynamicResource BrushAccent}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushAccentLight}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource BrushOnAccent}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -325,16 +326,94 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource BrushJungleDark}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource BrushAccentDark}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource BrushJungle}"/>
-                                <Setter Property="Foreground" Value="{StaticResource BrushOnJungle}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource BrushAccent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource BrushOnAccent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+        <!-- Side panel / settings / game configurations -->
+        <Style x:Key="SidePanel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BrushCard}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="14"/>
+        </Style>
+
+        <Style x:Key="SettingRow" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BrushSubCard}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+
+        <Style x:Key="SwitchToggle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Background" Value="{StaticResource BrushTrack}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid>
+                            <Border x:Name="Track" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11"/>
+                            <Ellipse x:Name="Knob" Width="16" Height="16" HorizontalAlignment="Left"
+                                     Margin="3,0,0,0" Fill="#CBD8CE"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource BrushAccent}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource BrushAccentLight}"/>
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource BrushOnAccent}"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="Knob" Property="Margin" Value="0,0,3,0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SearchBox" TargetType="TextBox">
+            <Setter Property="FontFamily" Value="{StaticResource FontMain}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+            <Setter Property="Background" Value="{StaticResource BrushSubCard}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource BrushAccent}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="9">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AddButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontSize" Value="18"/>
         </Style>
     </Application.Resources>
 </Application>

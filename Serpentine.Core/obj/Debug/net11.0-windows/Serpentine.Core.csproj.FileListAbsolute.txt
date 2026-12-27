@@ -12,3 +12,6 @@ C:\Users\nonco\source\repos\Serpentine Utility\Serpentine.Core\obj\Debug\net11.0
 C:\Users\nonco\source\repos\Serpentine Utility\Serpentine.Core\obj\Debug\net11.0-windows\Serpentine.Core.pdb
 C:\Users\nonco\source\repos\Serpentine Utility\Serpentine.Core\obj\Debug\net11.0-windows\ref\Serpentine.Core.dll
 C:\Users\nonco\source\repos\Serpentine Utility\Serpentine.Core\obj\Debug\net11.0-windows\Serpenti.3B65C0D2.Up2Date
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine.Core.deps.json
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine.Core.dll
+C:\Users\nonco\AppData\Local\Temp\opencode\build2\Serpentine.Core.pdb

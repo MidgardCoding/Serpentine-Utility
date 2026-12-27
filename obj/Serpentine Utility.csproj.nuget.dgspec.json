@@ -454,6 +454,10 @@
           "framework": "net11.0-windows7.0",
           "targetAlias": "net11.0-windows",
           "dependencies": {
+            "Microsoft.Data.Sqlite": {
+              "target": "Package",
+              "version": "[11.0.1, )"
+            },
             "Nefarius.ViGEm.Client": {
               "target": "Package",
               "version": "[1.21.256, )"

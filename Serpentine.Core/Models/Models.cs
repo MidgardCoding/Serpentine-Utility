@@ -1,38 +1,89 @@
 namespace Serpentine_Utility.Models;
 
+/// <summary>Visual preset and theme family for a detected gamepad.</summary>
+public enum ControllerPreset
+{
+    Xbox,
+    PlayStation,
+    Generic
+}
+
+public static class ControllerPresets
+{
+    // Windows BLE HID reports VID=0 with PID=0x045E for Xbox controllers.
+    public static bool IsXbox(int vendorId, int productId) =>
+        vendorId == 0x045E || productId == 0x045E;
+
+    public static ControllerPreset FromVendorProduct(int vendorId, int productId) => vendorId switch
+    {
+        0x045E => ControllerPreset.Xbox,                 // Microsoft
+        0x054C => ControllerPreset.PlayStation,          // Sony Interactive Entertainment
+        _ when productId == 0x045E => ControllerPreset.Xbox, // Xbox BLE HID (VID=0)
+        _ => ControllerPreset.Generic
+    };
+
+    public static string DisplayName(ControllerPreset preset) => preset switch
+    {
+        ControllerPreset.Xbox => "Xbox",
+        ControllerPreset.PlayStation => "PlayStation",
+        _ => "Generic"
+    };
+
+    public static string ControllerName(int vendorId, int productId) => (vendorId, productId) switch
+    {
+        (0x045E, 0x02FF) => "Xbox Wireless Controller (USB)",
+        (0x045E, 0x02EA) => "Xbox One Controller",
+        (0x045E, 0x0B20) => "Xbox Wireless Controller (BLE)",
+        (0x045E, _) => "Xbox Controller",
+        (0, 0x045E) => "Xbox Wireless Controller (BLE)",
+        (0x054C, 0x0CE6) => "DualSense Wireless Controller",
+        (0x054C, 0x0DF2) => "DualSense Edge",
+        (0x054C, 0x09CC) or (0x054C, 0x05C4) or (0x054C, 0x0BA0) => "DualShock 4",
+        (0x054C, _) => "PlayStation Controller",
+        (0, 0) => "Gamepad",
+        _ => $"Gamepad {vendorId:X4}:{productId:X4}"
+    };
+}
+
 /// <summary>
-/// Jednorazowy odczyt pada Xbox (normalizacja -1..1 / 0..1).
+/// One standardized gamepad reading (axes normalized -1..1, triggers 0..1).
+/// Semiconductor vendor/preset drives the visualization and theme.
 /// </summary>
 public sealed class XboxSnapshot
 {
-    public bool IsConnected { get; init; }
-    public int UserIndex { get; init; }
-    public uint PacketNumber { get; init; }
+    public ControllerPreset Preset { get; set; } = ControllerPreset.Xbox;
+    public int VendorId { get; set; } = 0x045E;
+    public int ProductId { get; set; }
+    public string DeviceName { get; set; } = "Xbox Wireless Controller";
+    public bool IsConnected { get; set; }
+    public int UserIndex { get; set; }
+    public uint PacketNumber { get; set; }
 
-    public double LeftThumbX { get; init; }
-    public double LeftThumbY { get; init; }
-    public double RightThumbX { get; init; }
-    public double RightThumbY { get; init; }
-    public double LeftTrigger { get; init; }   // 0..1
-    public double RightTrigger { get; init; }  // 0..1
+    public double LeftThumbX { get; set; }
+    public double LeftThumbY { get; set; }
+    public double RightThumbX { get; set; }
+    public double RightThumbY { get; set; }
+    public double LeftTrigger { get; set; }   // 0..1
+    public double RightTrigger { get; set; }  // 0..1
 
-    public bool DPadUp { get; init; }
-    public bool DPadDown { get; init; }
-    public bool DPadLeft { get; init; }
-    public bool DPadRight { get; init; }
-    public bool LeftShoulder { get; init; }    // LB
-    public bool RightShoulder { get; init; }   // RB
-    public bool LeftThumbClick { get; init; }  // LS
-    public bool RightThumbClick { get; init; } // RS
-    public bool BackView { get; init; }
-    public bool StartMenu { get; init; }
-    public bool Guide { get; init; }
-    public bool ButtonA { get; init; }
-    public bool ButtonB { get; init; }
-    public bool ButtonX { get; init; }
-    public bool ButtonY { get; init; }
+    public bool DPadUp { get; set; }
+    public bool DPadDown { get; set; }
+    public bool DPadLeft { get; set; }
+    public bool DPadRight { get; set; }
+    public bool LeftShoulder { get; set; }    // LB
+    public bool RightShoulder { get; set; }   // RB
+    public bool LeftThumbClick { get; set; }  // LS
+    public bool RightThumbClick { get; set; } // RS
+    public bool BackView { get; set; }
+    public bool StartMenu { get; set; }
+    public bool Guide { get; set; }
+    public bool ButtonA { get; set; }
+    public bool ButtonB { get; set; }
+    public bool ButtonX { get; set; }
+    public bool ButtonY { get; set; }
 
-    public string BatteryText { get; init; } = "—";
+    public string BatteryText { get; set; } = "—";
+    public string DeviceKey => $"{VendorId:X4}:{ProductId:X4}";
 }
 
 /// <summary>

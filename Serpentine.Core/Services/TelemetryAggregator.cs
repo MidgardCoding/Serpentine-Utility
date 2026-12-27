@@ -16,6 +16,12 @@ public sealed class TelemetryAggregator
     private DateTime _lastHidSampleUtc = DateTime.MinValue;
     private DateTime _lastPreciseAnglesUtc = DateTime.MinValue;
 
+    private ControllerPreset _controllerPreset = ControllerPreset.Xbox;
+    private string _controllerName = "Xbox Wireless Controller";
+    private int _controllerVendorId = 0x045E;
+    private int _controllerProductId;
+    private List<GamepadDeviceInfo> _detectedGamepads = new();
+
     private bool _isXboxConnected;
     private string _xboxStatusText = "Not connected";
     private string _xboxDeviceText = "No device — XInput error 1167 (connect Xbox USB/BT)";
@@ -60,6 +66,27 @@ public sealed class TelemetryAggregator
     private List<SerialPortInfo> _serialPorts = new();
     private string? _selectedSerialPort;
 
+    private AppSettings _settings = new();
+    private List<SteeringCurve> _curves = new();
+    private List<InputMapping> _mappings = new();
+    private List<GameConfiguration> _gameConfigurations = new();
+    private List<GameInfo> _detectedGames = new();
+    private List<GamepadDeviceInfo> _gamepads = new();
+    private bool _steeringJoystickLocked;
+    private double _secondsUntilUnlock;
+
+    public void SetSettings(AppSettings s) => _settings = s;
+    public void SetCurves(List<SteeringCurve> c) => _curves = c;
+    public void SetMappings(List<InputMapping> m) => _mappings = m;
+    public void SetGameConfigurations(List<GameConfiguration> c) => _gameConfigurations = c;
+    public void SetDetectedGames(List<GameInfo> g) => _detectedGames = g;
+    public void SetGamepads(List<GamepadDeviceInfo> g) => _gamepads = g;
+    public void SetSteeringLock(bool locked, double secondsUntilUnlock)
+    {
+        _steeringJoystickLocked = locked;
+        _secondsUntilUnlock = secondsUntilUnlock;
+    }
+
     public void SetXboxErrorCode(int code) => _xboxErrorCode = code;
     public void SetDiagnostic(string text) => _diagnosticText = text;
     public void SetVirtual(bool connected, bool driverAvailable, string status)
@@ -85,8 +112,15 @@ public sealed class TelemetryAggregator
     }
     public void SetSelectedSerialPort(string? port) => _selectedSerialPort = port;
 
+    public void SetDetectedGamepads(IReadOnlyList<GamepadDeviceInfo> devices) =>
+        _detectedGamepads = devices.ToList();
+
     public void ApplyXboxSnapshot(XboxSnapshot s)
     {
+        _controllerPreset = s.Preset;
+        _controllerName = s.DeviceName;
+        _controllerVendorId = s.VendorId;
+        _controllerProductId = s.ProductId;
         _isXboxConnected = true;
         _xboxStatusText = "Connected";
         _xboxDeviceText = $"XInput {s.UserIndex} • packet {s.PacketNumber}";
@@ -258,6 +292,12 @@ public sealed class TelemetryAggregator
 
     public ServiceTelemetry Build() => new()
     {
+        ControllerPreset = _controllerPreset,
+        ControllerName = _controllerName,
+        ControllerVendorId = _controllerVendorId,
+        ControllerProductId = _controllerProductId,
+        DetectedGamepads = new List<GamepadDeviceInfo>(_detectedGamepads),
+
         IsXboxConnected = _isXboxConnected,
         XboxStatusText = _xboxStatusText,
         XboxDeviceText = _xboxDeviceText,
@@ -293,6 +333,16 @@ public sealed class TelemetryAggregator
         AccelXText = _accelXText, AccelYText = _accelYText, AccelZText = _accelZText, AccelMagText = _accelMagText,
         GyroXText = _gyroXText, GyroYText = _gyroYText, GyroZText = _gyroZText,
         SerialLastLineText = _serialLastLineText,
+
+        Settings = _settings,
+        Curves = _curves,
+        Mappings = _mappings,
+        GameConfigurations = _gameConfigurations,
+        DetectedGames = _detectedGames,
+        Gamepads = _gamepads,
+        SerpentineDevices = _hidCandidates.Where(c => !string.IsNullOrEmpty(c.DevicePath)).ToList(),
+        SteeringJoystickLocked = _steeringJoystickLocked,
+        SecondsUntilUnlock = _secondsUntilUnlock,
 
         DiagnosticText = _virtualConnected
             ? _diagnosticText
